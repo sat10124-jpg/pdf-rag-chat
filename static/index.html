@@ -50,6 +50,8 @@
     const questionInput = document.getElementById('questionInput')
     const askBtn = document.getElementById('askBtn')
     const chatMessages = document.getElementById('chatMessages')
+    let activeCollection = null;
+    askBtn.disabled = true;
 
     // this will add functionality to our button
     uploadBtn.addEventListener("click", async function() {
@@ -68,6 +70,7 @@
         uploadStatus.textContent = "Upload and Processing PDF...";
         // temporarily disabling the upload button so that the user doesn't try to upload something as the server process is happening 
         uploadBtn.disabled = true;
+        askBtn.disabled = true;
 
         // In case the server crashes and uvicorn can't connect to the server + FastAPI, then we need to 
         // tell the user that there has been a system error 
@@ -84,13 +87,15 @@
             
             // If the response is ok, it will return a message, and it won't if the response is not ok
             if (response.ok){
+                activeCollection = data.collection_name;
+                chatMessages.replaceChildren();
                 uploadStatus.textContent = `Successfully uploaded ${data.filename} with ${data.chunk_count} chunks!`;
                 // using the function established on the lower half of the script, I called it to move our assistant
                 moveAssistantTo(chatMessages);
                 assistantDialogue.textContent = "Your document is ready! You can ask anything about it"
             }
             else {
-                uploadStatus.textContent = "Upload failed. Please try again."
+                uploadStatus.textContent = typeof data.detail === "string" ? data.detail : "Upload failed. Please try again."
             }
 
         } catch(error) {
@@ -99,12 +104,13 @@
         // this will run regradless of what happesn
         } finally {
             uploadBtn.disabled = false;
+            askBtn.disabled = !activeCollection;
         }
     });
     askBtn.addEventListener("click", async function(){
         // Once the user types their question and clicks, the .value catches their response
         const question = questionInput.value.trim();
-        if (!question) {
+        if (!question || !activeCollection) {
             return;
         }
         // this erases the text in questionInput so a user can type something else in the meantime
@@ -128,10 +134,11 @@
         // afterwards this response is stored in data as a JS object along with its colleciton_name
         const data = {
                     question: question,
-                    collection_name: "uploaded_pdf"
+                    collection_name: activeCollection
                 };
          // once again, we're sending an HTTP request to the ask end point; we also disable the askBtn so the user asks questions one at a time
-        askBtn.disabled = true; 
+        askBtn.disabled = true;
+        uploadBtn.disabled = true;
         try {
             const response = await fetch("/ask", {
                 method: "POST",
@@ -149,7 +156,7 @@
                 loadingMessage.textContent = result.the_answer;
                 chatMessages.scrollTop = chatMessages.scrollHeight;
             } else {
-                loadingMessage.textContent = "Failed to get an answer.";
+                loadingMessage.textContent = typeof result.detail === "string" ? result.detail : "Failed to get an answer.";
             }
 
             } catch (error) {
@@ -157,7 +164,8 @@
                 console.error(error);
             } finally {
                 // regardless of what happens the askBtn should once again reactivate
-                askBtn.disabled = false;
+                askBtn.disabled = !activeCollection;
+                uploadBtn.disabled = false;
             }
 
                 

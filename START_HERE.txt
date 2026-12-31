@@ -1,0 +1,30 @@
+Running PDF RAG Chat
+
+1. Download or clone the repository. Open a terminal in the repository root.
+2. Install Python 3.10–3.12 and Ollama (https://ollama.com).
+3. Create the environment:
+
+   python -m venv .venv
+   source .venv/bin/activate
+   python -m pip install -r requirements.txt
+
+   On Windows, activate with .venv\Scripts\activate.
+
+4. Start Ollama if it is not already running (ollama serve in a separate
+   terminal), then download the required model:
+
+   ollama pull llama3.2:1b
+
+5. Start the application from the repository root:
+
+   uvicorn main:app --host 127.0.0.1 --port 8000
+
+6. Open http://127.0.0.1:8000 in your web browser. Upload a text-based
+   PDF (maximum 10 MB and 300 pages). The first upload may download
+   ChromaDB's embedding model. Ask a question whose answer you know
+   is in the document, then try one that the document does not answer.
+
+This is a local prototype. Do not upload confidential documents.
+The upload-validation tests are documented in README.md; this setup
+guide has been checked against the current source, but the whole
+live retrieval workflow has not been independently rerun.
